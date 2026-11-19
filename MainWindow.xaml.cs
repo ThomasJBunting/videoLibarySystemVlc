@@ -20,7 +20,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private readonly ArtworkResolver artworkResolver = new();
 	private readonly VlcLocator vlcLocator;
 	private readonly VlcLauncher vlcLauncher;
-	private readonly AppState appState;
+	private readonly ProfileStore profileStore = new();
+	private AppState baseAppState;
+	private AppState appState;
+	private ProfileDocument profileDocument;
+	private ObservableCollection<MediaProfile> availableProfiles = [];
+	private MediaProfile? selectedProfile;
+	private MediaProfile? selectedSettingsProfile;
 	private readonly System.Drawing.Icon trayIconImage;
 	private readonly NotifyIcon trayIcon;
 	private readonly System.Windows.Threading.DispatcherTimer lateFeeAlertPulseTimer;
@@ -254,7 +260,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		InitializeComponent();
 		Icon = IconFactory.CreateWindowIcon();
 
-		appState = stateStore.LoadOrCreate();
+		baseAppState = stateStore.LoadOrCreate();
+		profileDocument = profileStore.LoadOrCreate();
+		var activeProfile = profileDocument.Profiles.FirstOrDefault(x =>
+			string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
+		appState = profileStore.Apply(baseAppState, activeProfile);
+		availableProfiles = new ObservableCollection<MediaProfile>(
+			new[] { new MediaProfile { Id = "default", Name = "Default" } }.Concat(profileDocument.Profiles));
+		selectedProfile = availableProfiles.FirstOrDefault(x => string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
 		vlcLocator = new VlcLocator(appState.Settings.VlcExecutablePath);
 		vlcLauncher = new VlcLauncher(vlcLocator);
 		trayIconImage = IconFactory.CreateTrayIcon();
@@ -490,6 +503,24 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         set => SetField(ref statusText, value);
     }
 
+    public ObservableCollection<MediaProfile> AvailableProfiles
+    {
+        get => availableProfiles;
+        set => SetField(ref availableProfiles, value);
+    }
+
+    public MediaProfile? SelectedProfile
+    {
+        get => selectedProfile;
+        set => SetField(ref selectedProfile, value);
+    }
+
+    public MediaProfile? SelectedSettingsProfile
+    {
+        get => selectedSettingsProfile;
+        set => SetField(ref selectedSettingsProfile, value);
+    }
+
     public string VlcExecutablePath
     {
         get => vlcExecutablePath;
@@ -687,7 +718,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (appState.Settings.LateFeeAlertAfterDays != normalized)
             {
                 appState.Settings.LateFeeAlertAfterDays = normalized;
-                stateStore.Save(appState);
+                PersistActiveState();
                 OnPropertyChanged();
                 UpdateLateFeeAlertButton();
             }
@@ -702,7 +733,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (appState.Settings.LastLateFeeClickUtc != value)
             {
                 appState.Settings.LastLateFeeClickUtc = value;
-                stateStore.Save(appState);
+                PersistActiveState();
                 OnPropertyChanged();
                 UpdateLateFeeAlertButton();
             }
@@ -1289,7 +1320,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         appState.Settings.LastLateFeeClickUtc = DateTime.UtcNow;
         LastLateFeeClickUtc = appState.Settings.LastLateFeeClickUtc;
-        stateStore.Save(appState);
+        PersistActiveState();
         UpdateLateFeeAlertButton();
 
         var url = appState.Settings.LateFeeUrl ?? "https://www.google.com";
@@ -1435,7 +1466,89 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         appState.Settings.LibraryRoots = SeriesRoots.Concat(MovieRoots).ToList();
         appState.MediaItems = SeriesItems.Concat(MovieItems).ToList();
-        stateStore.Save(appState);
+        PersistActiveState();
+    }
+
+    private void PersistActiveState()
+    {
+        if (string.Equals(profileDocument.ActiveProfileId, "default", StringComparison.OrdinalIgnoreCase))
+        {
+            stateStore.Save(appState);
+            baseAppState = stateStore.LoadOrCreate();
+            return;
+        }
+
+        var profile = profileDocument.Profiles.FirstOrDefault(x =>
+            string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
+        if (profile is null)
+        {
+            return;
+        }
+
+        profileStore.Capture(baseAppState, appState, profile);
+        profileStore.Save(profileDocument);
+    }
+
+    private void SwitchProfile(string profileId)
+    {
+        profileDocument.ActiveProfileId = string.IsNullOrWhiteSpace(profileId) ? "default" : profileId;
+        profileStore.Save(profileDocument);
+
+        var profile = string.Equals(profileId, "default", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : profileDocument.Profiles.FirstOrDefault(x => string.Equals(x.Id, profileId, StringComparison.OrdinalIgnoreCase));
+        appState = profileStore.Apply(baseAppState, profile);
+        selectedProfile = availableProfiles.FirstOrDefault(x =>
+            string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
+        vlcLocator.SetConfiguredPath(appState.Settings.VlcExecutablePath);
+        LoadStateToUi();
+        StatusText = profile is null ? "Switched to Default profile." : $"Switched to {profile.Name} profile.";
+    }
+
+    private void ProfileSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[0] is MediaProfile profile)
+        {
+            SwitchProfile(profile.Id);
+        }
+    }
+
+    private void AddProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var number = profileDocument.Profiles.Count + 1;
+        var profile = new MediaProfile
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = $"Profile {number}",
+            Playback = null
+        };
+        profileDocument.Profiles.Add(profile);
+        profileStore.Save(profileDocument);
+        availableProfiles.Add(profile);
+        profileDocument.ActiveProfileId = profile.Id;
+        profileStore.Save(profileDocument);
+        SwitchProfile(profile.Id);
+    }
+
+    private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (selectedSettingsProfile is null || string.Equals(selectedSettingsProfile.Id, "default", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var deletingActive = string.Equals(profileDocument.ActiveProfileId, selectedSettingsProfile.Id, StringComparison.OrdinalIgnoreCase);
+        profileDocument.Profiles.RemoveAll(x => string.Equals(x.Id, selectedSettingsProfile.Id, StringComparison.OrdinalIgnoreCase));
+        availableProfiles.Remove(selectedSettingsProfile);
+        if (deletingActive)
+        {
+            profileDocument.ActiveProfileId = "default";
+        }
+        profileStore.Save(profileDocument);
+        if (deletingActive)
+        {
+            SwitchProfile("default");
+        }
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -1536,7 +1649,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var path = VlcExecutablePath.Trim();
         appState.Settings.VlcExecutablePath = string.IsNullOrWhiteSpace(path) ? null : path;
         vlcLocator.SetConfiguredPath(appState.Settings.VlcExecutablePath);
-        stateStore.Save(appState);
+        PersistActiveState();
         VlcPathStatus = string.IsNullOrWhiteSpace(appState.Settings.VlcExecutablePath)
             ? "VLC path cleared."
             : $"Saved VLC path: {appState.Settings.VlcExecutablePath}";
@@ -1545,13 +1658,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void TickerTapeToggle_Click(object sender, RoutedEventArgs e)
     {
         appState.Settings.TickerTapeEnabled = TickerTapeVisible;
-        stateStore.Save(appState);
+        PersistActiveState();
         StatusText = TickerTapeVisible ? "Ticker tape enabled." : "Ticker tape disabled.";
     }
 
     private async void SaveCollectiblesUrl_Click(object sender, RoutedEventArgs e)
     {
-        stateStore.Save(appState);
+        PersistActiveState();
 
         var validation = await backRoomsService.ValidateCollectiblesSourceAsync(CollectiblesSourceUrl);
         ApplyJsonSourceStatus(validation, isCollectibles: true);
@@ -1572,7 +1685,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void SaveTickerReviewsUrl_Click(object sender, RoutedEventArgs e)
     {
-        stateStore.Save(appState);
+        PersistActiveState();
 
         var validation = await tickerTapeService.ValidateReviewsSourceAsync(TickerReviewsUrl);
         ApplyJsonSourceStatus(validation, isCollectibles: false);
@@ -1631,7 +1744,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void SaveLateFeeUrl_Click(object sender, RoutedEventArgs e)
     {
-        stateStore.Save(appState);
+        PersistActiveState();
         StatusText = "Late fee URL saved.";
     }
 
@@ -1798,7 +1911,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             appState.Playback.LastStartedUtc = DateTime.UtcNow;
             appState.Playback.LastKnownTimeSeconds = null;
             UpdateRecentSeriesPlays(item, playedFilePath);
-            stateStore.Save(appState);
+            PersistActiveState();
             RefreshSelectedSeriesEpisodeEntries();
             if (currentSession is not null)
             {
@@ -1981,7 +2094,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                         if (string.Equals(appState.Playback.LastItemId, seriesItemId, StringComparison.OrdinalIgnoreCase))
                         {
                             appState.Playback.LastKnownTimeSeconds = currentSeconds.Value;
-                            stateStore.Save(appState);
+                            PersistActiveState();
                         }
                     });
                 }
@@ -2025,7 +2138,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 appState.Playback.LastStartedUtc = DateTime.UtcNow;
                 appState.Playback.LastKnownTimeSeconds = null;
                 UpdateRecentSeriesPlays(seriesItem, matchedPath);
-                stateStore.Save(appState);
+                PersistActiveState();
                 if (SelectedSeriesItem is not null && string.Equals(SelectedSeriesItem.Id, seriesItemId, StringComparison.OrdinalIgnoreCase))
                 {
                     RefreshSelectedSeriesEpisodeEntries();
@@ -2072,7 +2185,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                         if (string.Equals(appState.Playback.LastItemId, itemId, StringComparison.OrdinalIgnoreCase))
                         {
                             appState.Playback.LastKnownTimeSeconds = currentSeconds.Value;
-                            stateStore.Save(appState);
+                            PersistActiveState();
                         }
                     });
                 }
