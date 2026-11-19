@@ -454,6 +454,7 @@
 						</ListBox>
 						<WrapPanel Margin="0,0,0,16">
 							<Button Content="Add Profile" Margin="0,0,8,8" Padding="10,4" Click="AddProfile_Click" />
+							<Button Content="Rename Selected Profile" Margin="0,0,8,8" Padding="10,4" Click="RenameProfile_Click" />
 							<Button Content="Delete Selected Profile" Margin="0,0,8,8" Padding="10,4" Click="DeleteProfile_Click" />
 						</WrapPanel>
 						<TextBlock Text="Back Rooms Settings" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" Margin="0,0,0,12" />

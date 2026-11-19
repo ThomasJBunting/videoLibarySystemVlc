@@ -20,6 +20,7 @@ public sealed class ProfileStore
 			var document = JsonSerializer.Deserialize<ProfileDocument>(File.ReadAllText(AppPaths.ProfilesFile), Options) ?? new ProfileDocument();
 			document.Profiles ??= [];
 			document.ActiveProfileId = string.IsNullOrWhiteSpace(document.ActiveProfileId) ? "default" : document.ActiveProfileId;
+			document.DefaultProfileName = string.IsNullOrWhiteSpace(document.DefaultProfileName) ? "Default" : document.DefaultProfileName.Trim();
 			return document;
 		}
 		catch

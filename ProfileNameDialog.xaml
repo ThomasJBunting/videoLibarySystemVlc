@@ -1,0 +1,26 @@
+<Window x:Class="VideoLibrarySystemVlc.ProfileNameDialog"
+		xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		Title="Profile Name"
+		Width="420"
+		Height="190"
+		WindowStartupLocation="CenterOwner"
+		ResizeMode="NoResize"
+		WindowStyle="ToolWindow"
+		Background="{DynamicResource BackgroundColor}">
+	<Grid Margin="20">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+
+		<TextBlock x:Name="PromptText" Text="Enter a name for this profile:" Foreground="{DynamicResource PrimaryTextColor}" FontSize="15" FontWeight="SemiBold" />
+		<TextBox x:Name="NameTextBox" Grid.Row="1" Margin="0,12,0,12" Padding="8,6" FontSize="14" MaxLength="40" Foreground="{DynamicResource PrimaryTextColor}" Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource SecondaryTextColor}" />
+
+		<StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+			<Button Content="Cancel" IsCancel="True" Width="90" Height="32" Margin="0,0,8,0" Click="Cancel_Click" />
+			<Button Content="OK" IsDefault="True" Width="90" Height="32" FontWeight="SemiBold" Click="Ok_Click" />
+		</StackPanel>
+	</Grid>
+</Window>

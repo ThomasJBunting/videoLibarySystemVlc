@@ -266,7 +266,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 			string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
 		appState = profileStore.Apply(baseAppState, activeProfile);
 		availableProfiles = new ObservableCollection<MediaProfile>(
-			new[] { new MediaProfile { Id = "default", Name = "Default" } }.Concat(profileDocument.Profiles));
+			new[] { new MediaProfile { Id = "default", Name = profileDocument.DefaultProfileName } }.Concat(profileDocument.Profiles));
 		selectedProfile = availableProfiles.FirstOrDefault(x => string.Equals(x.Id, profileDocument.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
 		vlcLocator = new VlcLocator(appState.Settings.VlcExecutablePath);
 		vlcLauncher = new VlcLauncher(vlcLocator);
@@ -1516,10 +1516,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void AddProfile_Click(object sender, RoutedEventArgs e)
     {
         var number = profileDocument.Profiles.Count + 1;
+        var dialog = new ProfileNameDialog(
+            "Add Profile",
+            "Enter a name for the new profile:",
+            $"Profile {number}")
+        {
+            Owner = this
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
         var profile = new MediaProfile
         {
             Id = Guid.NewGuid().ToString("N"),
-            Name = $"Profile {number}",
+            Name = dialog.ProfileName,
             Playback = null
         };
         profileDocument.Profiles.Add(profile);
@@ -1528,6 +1541,38 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         profileDocument.ActiveProfileId = profile.Id;
         profileStore.Save(profileDocument);
         SwitchProfile(profile.Id);
+    }
+
+    private void RenameProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (selectedSettingsProfile is null)
+        {
+            return;
+        }
+
+        var isDefault = string.Equals(selectedSettingsProfile.Id, "default", StringComparison.OrdinalIgnoreCase);
+        var dialog = new ProfileNameDialog(
+            "Rename Profile",
+            "Enter a new name for this profile:",
+            selectedSettingsProfile.Name)
+        {
+            Owner = this
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        selectedSettingsProfile.Name = dialog.ProfileName;
+        if (isDefault)
+        {
+            profileDocument.DefaultProfileName = dialog.ProfileName;
+        }
+        profileStore.Save(profileDocument);
+
+        OnPropertyChanged(nameof(AvailableProfiles));
+        StatusText = $"Profile renamed to {dialog.ProfileName}.";
     }
 
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
