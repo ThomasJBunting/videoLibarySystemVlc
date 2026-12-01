@@ -378,12 +378,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
 	private void ApplySelectedTheme_Click(object sender, RoutedEventArgs e)
 	{
-		if (SelectedTheme is null)
+		if (SelectedTheme is not null)
 		{
-			return;
+			ApplyTheme(SelectedTheme.Id); ;
 		}
-
-		ApplyTheme(SelectedTheme.Id);
 	}
 
 	private void ToggleSearchBoxes_Click(object sender, RoutedEventArgs e)
@@ -1593,6 +1591,87 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (deletingActive)
         {
             SwitchProfile("default");
+        }
+    }
+
+    private void OpenProfileFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.BaseFolder);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = AppPaths.BaseFolder,
+                UseShellExecute = true,
+                Verb = "open"
+            });
+            StatusText = $"Opened profile folder: {AppPaths.BaseFolder}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not open profile folder: {ex.Message}";
+            System.Windows.MessageBox.Show(
+                $"Could not open the profile folder.\n\n{AppPaths.BaseFolder}",
+                "Open Profile Folder",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void BackupProfileFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.BaseFolder);
+
+            var backupRoot = Path.Combine(AppPaths.BaseFolder, "backups");
+            Directory.CreateDirectory(backupRoot);
+
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+            var backupFolder = Path.Combine(backupRoot, $"profile-backup-{timestamp}");
+            Directory.CreateDirectory(backupFolder);
+
+            var filesToBackup = new[]
+            {
+                AppPaths.ProfilesFile,
+                AppPaths.StateFile,
+                AppPaths.BackRoomsStateFile
+            };
+
+            var createdFiles = 0;
+            foreach (var sourceFile in filesToBackup.Where(File.Exists))
+            {
+                var destinationPath = Path.Combine(backupFolder, Path.GetFileName(sourceFile));
+                File.Copy(sourceFile, destinationPath, overwrite: true);
+                createdFiles++;
+            }
+
+            if (createdFiles == 0)
+            {
+                File.WriteAllText(
+                    Path.Combine(backupFolder, "README.txt"),
+                    "No JSON profile data was present when this backup was created.");
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = backupFolder,
+                UseShellExecute = true,
+                Verb = "open"
+            });
+
+            StatusText = createdFiles > 0
+                ? $"Backup created in {backupFolder}."
+                : $"Backup folder created in {backupFolder}.";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not create profile backup: {ex.Message}";
+            System.Windows.MessageBox.Show(
+                $"Could not create a profile backup.\n\n{ex.Message}",
+                "Backup Profile Folder",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 
