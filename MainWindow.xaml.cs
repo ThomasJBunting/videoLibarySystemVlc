@@ -196,7 +196,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	}
 
 
-	// Back Rooms services and state
+	// Videotape Collectibles services and state
 	private readonly CollectiblesStore collectiblesStore = new();
 	private readonly BackRoomsService backRoomsService;
 	private readonly TickerTapeService tickerTapeService = new();
@@ -241,7 +241,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 	private string movieSearchText = string.Empty;
 	private string collectiblesSearchText = string.Empty;
 
-	// Back Rooms properties
+	// Videotape Collectibles properties
 	private ObservableCollection<Collectible> backRoomsCollectibles = [];
 	private Collectible? selectedCollectible;
 	private int backRoomsGems = 0;
@@ -272,7 +272,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 		vlcLauncher = new VlcLauncher(vlcLocator);
 		trayIconImage = IconFactory.CreateTrayIcon();
 
-		// Initialize Back Rooms
+		// Initialize Videotape Collectibles
 		backRoomsState = collectiblesStore.LoadOrCreate();
 		backRoomsService = new BackRoomsService(collectiblesStore);
 		lateFeeAlertPulseTimer = new System.Windows.Threading.DispatcherTimer
@@ -549,7 +549,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         set => SetField(ref selectedSeriesEpisodeEntries, value);
     }
 
-    // Back Rooms properties
+    // Videotape Collectibles properties
     public ObservableCollection<Collectible> BackRoomsCollectibles
     {
         get => backRoomsCollectibles;
@@ -1171,8 +1171,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 if (AvailableCollectiblesText != null)
                 {
                     AvailableCollectiblesText.Text = availableCollectibles.Count > 0
-                        ? $"{availableCollectibles.Count} collectibles available to win!"
-                        : "No collectibles configured. Set the URL in settings.";
+                        ? $"{availableCollectibles.Count} videotape collectibles available to win!"
+                        : "No videotape collectibles configured. Set the URL in settings.";
                 }
             }
 
@@ -1192,8 +1192,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            StatusText = $"Error loading Back Rooms data: {ex.Message}";
+            StatusText = $"Error loading Videotape Collectibles data: {ex.Message}";
         }
+    }
+
+    private void ShowCollectibleResult(string title, string message, string? imagePath = null)
+    {
+        var dialog = new CollectibleResultDialog(title, message, imagePath)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
     }
 
     private async void OpenLootCrate_Click(object sender, RoutedEventArgs e)
@@ -1201,25 +1210,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             // Debug: Show current state
-            StatusText = $"Gems: {BackRoomsGems}, Collectibles loaded: {availableCollectibles.Count}";
-            System.Diagnostics.Debug.WriteLine($"[MainWindow] Opening loot crate. Gems: {BackRoomsGems}, Collectibles: {availableCollectibles.Count}");
+            StatusText = $"Gems: {BackRoomsGems}, Videotape collectibles loaded: {availableCollectibles.Count}";
+            System.Diagnostics.Debug.WriteLine($"[MainWindow] Opening videotape collectible. Gems: {BackRoomsGems}, Collectibles: {availableCollectibles.Count}");
 
             if (BackRoomsGems < 1)
             {
-                System.Windows.MessageBox.Show("You need at least 1 gem to open a loot crate!", "Not Enough Gems", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowCollectibleResult("Not Enough Gems", "You need at least 1 gem to open a videotape collectible!");
                 return;
             }
 
             if (availableCollectibles.Count == 0)
             {
-                var msg = "No collectibles are configured. Check your settings.\n\n";
-                msg += $"Collectibles URL: {appState.Settings.CollectiblesSourceUrl ?? "(not set)"}\n";
+                var msg = "No videotape collectibles are configured. Check your settings.\n\n";
+                msg += $"Videotape Collectibles URL: {appState.Settings.CollectiblesSourceUrl ?? "(not set)"}\n";
                 msg += "Make sure you've saved the URL in Settings and it points to a valid JSON file.";
-                System.Windows.MessageBox.Show(msg, "No Collectibles", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowCollectibleResult("No Videotape Collectibles", msg);
                 return;
             }
 
-            StatusText = "Opening loot crate...";
+            StatusText = "Opening videotape collectible...";
             var wonCollectible = await backRoomsService.OpenLootCrateAsync(backRoomsState, availableCollectibles);
 
             if (wonCollectible != null)
@@ -1274,9 +1283,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                         SelectedCollectible = displayedCollectible;
                     }
 
-                    System.Windows.MessageBox.Show($"Duplicate! You already had:\n\n{wonCollectible.Name}\n\n{wonCollectible.Description}\n\nYour collection has been updated.", 
-                        "Duplicate Item", MessageBoxButton.OK, MessageBoxImage.Information);
-                    StatusText = $"Opened loot crate and found duplicate: {wonCollectible.Name}";
+                    ShowCollectibleResult(
+                        "Duplicate Videotape Collectible",
+                        $"You already have {wonCollectible.Name}.\n\n{wonCollectible.Description}\n\nYour collection has been updated.",
+                        wonCollectible.LocalImagePath);
+                    StatusText = $"Opened videotape collectible and found duplicate: {wonCollectible.Name}";
                 }
                 else
                 {
@@ -1292,9 +1303,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                         SelectedCollectible = displayedCollectible;
                     }
 
-                    System.Windows.MessageBox.Show($"Congratulations! You won:\n\n{wonCollectible.Name}\n\n{wonCollectible.Description}", 
-                        "Loot Crate Opened!", MessageBoxButton.OK, MessageBoxImage.Information);
-                    StatusText = $"Opened loot crate and won: {wonCollectible.Name}";
+                    ShowCollectibleResult(
+                        "Videotape Collectible Opened!",
+                        $"Congratulations! You won {wonCollectible.Name}.\n\n{wonCollectible.Description}",
+                        wonCollectible.LocalImagePath);
+                    StatusText = $"Opened videotape collectible and won: {wonCollectible.Name}";
                 }
 
                 System.Diagnostics.Debug.WriteLine($"[MainWindow] Successfully won: {wonCollectible.Name}");
@@ -1302,14 +1315,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             else
             {
                 System.Diagnostics.Debug.WriteLine("[MainWindow] OpenLootCrateAsync returned null");
-                System.Windows.MessageBox.Show("Failed to open loot crate. Check the Output window for details.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                StatusText = "Failed to open loot crate.";
+                ShowCollectibleResult("Error Opening Collectible", "Failed to open the videotape collectible. Check the Output window for details.");
+                StatusText = "Failed to open videotape collectible.";
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[MainWindow] Exception in OpenLootCrate_Click: {ex.Message}\n{ex.StackTrace}");
-            System.Windows.MessageBox.Show($"Error opening loot crate: {ex.Message}\n\nCheck the Output window for details.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowCollectibleResult("Error Opening Collectible", $"Could not open the videotape collectible: {ex.Message}\n\nCheck the Output window for details.");
             StatusText = $"Error: {ex.Message}";
         }
     }
@@ -1415,9 +1428,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void ReloadBackRoomsData_Click(object sender, RoutedEventArgs e)
     {
-        StatusText = "Reloading Back Rooms data...";
+        StatusText = "Reloading Videotape Collectibles data...";
         await LoadBackRoomsDataAsync();
-        StatusText = $"Reloaded! {availableCollectibles.Count} collectibles available.";
+        StatusText = $"Reloaded! {availableCollectibles.Count} videotape collectibles available.";
     }
 
     private async Task RefreshAllAsync()
@@ -1799,8 +1812,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (AvailableCollectiblesText != null)
             {
                 AvailableCollectiblesText.Text = availableCollectibles.Count > 0
-                    ? $"{availableCollectibles.Count} collectibles available to win!"
-                    : "No collectibles found at URL.";
+                    ? $"{availableCollectibles.Count} videotape collectibles available to win!"
+                    : "No videotape collectibles found at URL.";
             }
             StatusText = validation.Message;
             RefreshVisibleCollectibles();

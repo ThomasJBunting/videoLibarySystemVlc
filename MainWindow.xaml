@@ -73,9 +73,6 @@
 				Margin="20,0,0,0"
 				Padding="12,6"
 				Width="180"
-				Foreground="White"
-				Background="#5a5a5a"
-				BorderBrush="#8a8a8a"
 				BorderThickness="1"
 				RenderTransformOrigin="0.5,0.5"
 				ToolTip="Click to pay your late fee and reset the reminder timer.">
@@ -441,7 +438,7 @@
 
 					<TextBlock Grid.Row="3" Margin="0,16,0,0" Text="{Binding VlcPathStatus}" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" />
 
-					<!-- Back Rooms Settings -->
+					<!-- Videotape Collectibles Settings -->
 					<StackPanel Grid.Row="3" Margin="0,32,0,0">
 						<TextBlock Text="Profiles" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" />
 						<TextBlock Text="Selecting a profile here does not switch it. Use the profile selector at the top of the app." Margin="0,4,0,8" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" />
@@ -459,7 +456,7 @@
 							<Button Content="Open Profile Folder" Margin="0,0,8,8" Padding="10,4" Click="OpenProfileFolder_Click" />
 							<Button Content="Backup Profile Folder" Margin="0,0,8,8" Padding="10,4" Click="BackupProfileFolder_Click" />
 						</WrapPanel>
-						<TextBlock Text="Back Rooms Settings" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" Margin="0,0,0,12" />
+						<TextBlock Text="Videotape Collectibles Settings" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" Margin="0,0,0,12" />
 
 						<!-- Ticker Tape Toggle -->
 						<CheckBox Content="Enable Ticker Tape" 
@@ -477,8 +474,8 @@
 							<TextBlock Text="days" FontSize="14" Foreground="{DynamicResource PrimaryTextColor}" VerticalAlignment="Center" />
 						</StackPanel>
 
-						<!-- Collectibles Source URL -->
-						<TextBlock Text="Collectibles Source URL (or file path)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" Margin="0,0,0,4" />
+						<!-- Videotape Collectibles Source URL -->
+						<TextBlock Text="Videotape Collectibles Source URL (or file path)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextColor}" Margin="0,0,0,4" />
 						<TextBlock Text="Use 'file://' prefix for local files, or http/https for remote sources." 
 								   FontSize="11" 
 								   Foreground="{DynamicResource SecondaryTextColor}" 
@@ -490,7 +487,7 @@
 								 Margin="0,0,0,4"
 								 Foreground="{DynamicResource PrimaryTextColor}" 
 								 Background="{DynamicResource CardBackgroundColor}" />
-						<Button Content="Save Collectibles URL" 
+						<Button Content="Save Videotape Collectibles URL"
 								Margin="0,4,0,8" 
 								Padding="10,4" 
 								Click="SaveCollectiblesUrl_Click" />
@@ -540,7 +537,7 @@
 				</Grid>
 			</TabItem>
 
-			<TabItem Header="Back Rooms" Background="{DynamicResource CardBackgroundColor}" Foreground="{DynamicResource PrimaryTextColor}">
+			<TabItem Header="Videotape Collectibles" Background="{DynamicResource CardBackgroundColor}" Foreground="{DynamicResource PrimaryTextColor}">
 				<Grid Margin="8">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="270" />
@@ -597,8 +594,8 @@
 								   TextAlignment="Center"
 								   Margin="0,0,0,16" />
 
-						<!-- Loot Crate Button -->
-						<Button Content="Open Loot Crate" 
+						<!-- Videotape Collectible Button -->
+						<Button Content="Open Videotape Collectible"
 								Style="{StaticResource RootButtonStyle}" 
 								FontSize="14"
 								Height="40"
@@ -611,7 +608,7 @@
 								FontSize="12"
 								Click="ReloadBackRoomsData_Click" 
 								Margin="0,0,0,16"
-								ToolTip="Reload collectibles and reviews from URLs" />
+								ToolTip="Reload videotape collectibles and reviews from URLs" />
 
 						<!-- Section Navigation -->
 						<TextBlock Text="Sections" FontWeight="SemiBold" Margin="0,8,0,8" Foreground="{DynamicResource PrimaryTextColor}" />
@@ -619,9 +616,9 @@
 								 SelectedIndex="0"
 								 Height="200"
 								 SelectionChanged="BackRoomsSectionList_SelectionChanged">
-							<ListBoxItem Content="Collectibles" />
+							<ListBoxItem Content="Videotape Collectibles" />
 							<ListBoxItem Content="Themes" />
-							<ListBoxItem Content="Loot Crate Info" />
+							<ListBoxItem Content="Videotape Collectible Info" />
 						</ListBox>
 
 						<!-- Pay Late Fee Button -->
@@ -648,7 +645,7 @@
 								<RowDefinition Height="Auto" />
 							</Grid.RowDefinitions>
 
-							<TextBlock Text="Your Collectibles" 
+							<TextBlock Text="Your Videotape Collectibles"
 									   FontSize="20" 
 									   FontWeight="SemiBold" 
 									   Margin="0,0,0,12"
@@ -903,25 +900,25 @@
 							</Border>
 						</Grid>
 
-						<!-- Loot Crate Info Section -->
+						<!-- Videotape Collectible Info Section -->
 						<Grid x:Name="LootCrateInfoSection" Visibility="Collapsed">
 							<StackPanel>
-								<TextBlock Text="How Loot Crates Work" 
+								<TextBlock Text="How Videotape Collectibles Work"
 										   FontSize="20" 
 										   FontWeight="SemiBold" 
 										   Margin="0,0,0,12"
 										   Foreground="{DynamicResource PrimaryTextColor}" />
 								<TextBlock TextWrapping="Wrap" 
 										   Foreground="{DynamicResource PrimaryTextColor}"
-										   Margin="0,0,0,12"><Run Text="Welcome to the Back Rooms - your video rental desk reward system!" /><LineBreak /><LineBreak /><Run Text="• Earn 1 gem every 24 hours" FontWeight="SemiBold" /><LineBreak /><Run Text="• Open loot crates for 1 gem each" FontWeight="SemiBold" /><LineBreak /><Run Text="• Collect rare items from your favorite shows and movies" FontWeight="SemiBold" /><LineBreak /><LineBreak /><Run Text="Or... if you're feeling cheeky, just type in the gem counter above! We know you will. 😄" FontStyle="Italic" /></TextBlock>
+										   Margin="0,0,0,12"><Run Text="Welcome to Videotape Collectibles - your video rental desk reward system!" /><LineBreak /><LineBreak /><Run Text="• Earn 1 gem every 24 hours" FontWeight="SemiBold" /><LineBreak /><Run Text="• Open a videotape collectible for 1 gem each" FontWeight="SemiBold" /><LineBreak /><Run Text="• Collect rare items from your favorite shows and movies" FontWeight="SemiBold" /><LineBreak /><LineBreak /><Run Text="Or... if you're feeling cheeky, just type in the gem counter above! We know you will. 😄" FontStyle="Italic" /></TextBlock>
 
-								<TextBlock Text="Available Collectibles" 
+								<TextBlock Text="Available Videotape Collectibles"
 										   FontSize="16" 
 										   FontWeight="SemiBold" 
 										   Margin="0,16,0,8"
 										   Foreground="{DynamicResource PrimaryTextColor}" />
 								<TextBlock x:Name="AvailableCollectiblesText"
-										   Text="Loading collectibles..." 
+										   Text="Loading videotape collectibles..."
 										   TextWrapping="Wrap" 
 										   Foreground="{DynamicResource SecondaryTextColor}" />
 							</StackPanel>
